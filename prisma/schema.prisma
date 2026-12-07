@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  player       Player?
+}
+
+model Player {
+  id         String        @id @default(cuid())
+  userId     String        @unique
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level      Int           @default(1)
+  exp        Int           @default(0)
+  hp         Int           @default(120)
+  maxHp      Int           @default(120)
+  attack     Int           @default(12)
+  defense    Int           @default(5)
+  currency   Int           @default(50)
+  positionX  Float         @default(0)
+  positionY  Float         @default(0)
+  positionZ  Float         @default(4)
+  hairColor  String        @default("#4a3728")
+  tunicColor String        @default("#2563eb")
+  skinColor  String        @default("#f1c27d")
+  presetId   String        @default("knight")
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  weapons    Weapon[]
+  inventory  Inventory[]
+  quests     PlayerQuest[]
+
+  @@index([level])
+}
+
+model Weapon {
+  id           String @id @default(cuid())
+  playerId     String
+  player       Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  weaponType   String @default("Basic Sword")
+  upgradeLevel Int    @default(0)
+  attackBonus  Int    @default(18)
+
+  @@index([playerId])
+}
+
+model Item {
+  id          String      @id
+  name        String
+  description String
+  itemType    String
+  rarity      String
+  baseValue   Int
+  inventories Inventory[]
+}
+
+model Inventory {
+  id       String @id @default(cuid())
+  playerId String
+  player   Player @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  itemId   String
+  item     Item   @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  quantity Int    @default(1)
+
+  @@unique([playerId, itemId])
+  @@index([playerId])
+}
+
+model Monster {
+  id          String @id
+  monsterType String @unique
+  level       Int
+  maxHp       Int
+  attack      Int
+  expReward   Int
+  respawnTime Int
+}
+
+model Quest {
+  id                String        @id
+  name              String
+  description       String
+  requiredLevel     Int
+  targetMonsterType String
+  targetCount       Int
+  rewardExp         Int
+  rewardCurrency    Int
+  playerQuests      PlayerQuest[]
+}
+
+model PlayerQuest {
+  id        String  @id @default(cuid())
+  playerId  String
+  player    Player  @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  questId   String
+  quest     Quest   @relation(fields: [questId], references: [id], onDelete: Cascade)
+  progress  Int     @default(0)
+  completed Boolean @default(false)
+  claimed   Boolean @default(false)
+
+  @@unique([playerId, questId])
+  @@index([playerId])
+}

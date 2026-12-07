@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fantasy Realms Online — 3D Multiplayer MMORPG</title>
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas"></canvas>
+    <div id="world-labels"></div>
+    <div id="floating-numbers"></div>
+
+    <!-- Hero Name & Character Set Entry Overlay -->
+    <div id="auth-overlay" class="overlay-backdrop">
+      <div class="auth-card">
+        <div class="auth-header">
+          <h1>⚔️ Fantasy Realms Online</h1>
+          <p>Enter your Hero Name &amp; choose a Character Set</p>
+        </div>
+        <form id="auth-form">
+          <label>
+            Hero Name (visible to other players)
+            <input id="auth-username" type="text" minlength="3" maxlength="18" placeholder="HeroName" required />
+          </label>
+          <div class="preset-label">Choose Character Set</div>
+          <div id="preset-grid" class="preset-grid"></div>
+          <div class="appearance-row">
+            <label>Tunic <input id="color-tunic" type="color" value="#dc2626" /></label>
+            <label>Hair <input id="color-hair" type="color" value="#3f2e21" /></label>
+            <label>Skin <input id="color-skin" type="color" value="#f1c27d" /></label>
+          </div>
+          <div id="auth-error" class="error-text"></div>
+          <button id="auth-submit" class="primary-btn" type="submit">⚔️ Enter World</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <!-- Top-Left: Player Status -->
+      <div class="hud-panel hud-top-left">
+        <div class="player-title-row">
+          <span id="hud-level" class="level-badge">Lv.1</span>
+          <span id="hud-username" class="username-text">Hero</span>
+          <span id="hud-zone" class="zone-badge">Greenfield</span>
+        </div>
+        <div class="bar-group">
+          <div class="bar-label"><span>HP</span><span id="hud-hp-text">120 / 120</span></div>
+          <div class="bar-track">
+            <div id="hud-hp-fill" class="bar-fill hp-fill"></div>
+          </div>
+        </div>
+        <div class="bar-group">
+          <div class="bar-label"><span>EXP</span><span id="hud-exp-text">0 / 100</span></div>
+          <div class="bar-track">
+            <div id="hud-exp-fill" class="bar-fill exp-fill"></div>
+          </div>
+        </div>
+        <div class="stats-mini-row">
+          <span id="hud-atk">⚔️ ATK: 30</span>
+          <span id="hud-gold">🪙 50 G</span>
+          <span id="hud-weapon">Basic Sword +0</span>
+        </div>
+      </div>
+
+      <!-- Top-Right: Live Leaderboard, Ping & Compact Controls -->
+      <div class="hud-panel hud-top-right">
+        <div class="net-status-row">
+          <span id="hud-conn-dot" class="conn-dot online"></span>
+          <span id="hud-conn-text">Online</span>
+          <span id="hud-ping" class="ping-badge">-- ms</span>
+          <span id="hud-online-count" class="online-badge">1</span>
+        </div>
+        <div class="mini-lb-header">🏆 Top Players</div>
+        <div id="mini-leaderboard" class="mini-leaderboard">
+          <div class="mini-lb-empty">Loading ranks...</div>
+        </div>
+        <div class="compact-toolbar">
+          <button data-panel="inventory" class="hud-btn" title="Menu: Bag, Forge, Quests, Stats, Map, Ranks">☰
+            Menu</button>
+          <button id="btn-pov" class="hud-btn" title="Switch Camera POV (V)">👁️ POV</button>
+          <button id="btn-fullscreen" class="hud-btn" title="Fullscreen (F)">⛶</button>
+          <button data-panel="settings" class="hud-btn" title="Settings">⚙️</button>
+        </div>
+      </div>
+
+      <!-- First-person Crosshair -->
+      <div id="crosshair" class="crosshair hidden"></div>
+
+      <!-- Battleground Sky-Drop Banner -->
+      <div id="skydrop-banner" class="skydrop-banner hidden">
+        <div id="skydrop-text">✈️ SKY DROP — Press [SPACE] or Tap Jump to Deploy!</div>
+        <button id="btn-skydrop-jump" class="small-btn gold" type="button">🪂 Jump Now</button>
+      </div>
+
+      <!-- Target Info -->
+      <div id="target-hud" class="hud-panel target-hud hidden">
+        <div class="target-header">
+          <span id="target-name">Green Slime</span>
+          <span id="target-level" class="level-badge">Lv.1</span>
+        </div>
+        <div class="bar-track">
+          <div id="target-hp-fill" class="bar-fill hp-fill"></div>
+        </div>
+        <div id="target-hp-text" class="target-hp-text">65 / 65</div>
+      </div>
+
+      <!-- Interactive Mic & Push-to-Talk / Voice Status (Replaces full chat overlay) -->
+      <div class="hud-panel mic-panel">
+        <button id="btn-mic" class="mic-btn" title="Push-to-Talk / Open Mic (Hold T or Click)">🎙️<span
+            id="mic-status-text">Mic Ready</span></button>
+      </div>
+      <div id="chat-messages" class="hidden"></div>
+      <form id="chat-form" class="hidden"><input id="chat-input" /></form>
+
+      <!-- Bottom-Left: Virtual Joystick -->
+      <div id="joystick-zone" class="joystick-zone">
+        <div id="joystick-base" class="joystick-base">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+      </div>
+
+      <!-- Bottom-Right: Action Buttons -->
+      <div class="action-buttons">
+        <button id="btn-interact" class="action-btn interact hidden" type="button">💬<span>Talk (E)</span></button>
+        <button id="btn-potion" class="action-btn potion" type="button">🧪<span>Heal (H)</span></button>
+        <button id="btn-dodge" class="action-btn dodge" type="button">💨<span>Dodge</span></button>
+        <button id="btn-skill" class="action-btn skill" type="button">⚡<span>Cleave</span></button>
+        <button id="btn-attack" class="action-btn attack" type="button">⚔️<span>Attack</span></button>
+      </div>
+
+      <!-- Toast / Notification Banner -->
+      <div id="toast-container" class="toast-container"></div>
+
+      <!-- Respawn Overlay -->
+      <div id="respawn-overlay" class="overlay-backdrop hidden">
+        <div class="respawn-card">
+          <h2>💀 You Were Defeated</h2>
+          <p>Return to Greenfield Village to recover and continue your adventure.</p>
+          <button id="btn-respawn" class="primary-btn" type="button">Respawn at Village</button>
+        </div>
+      </div>
+
+      <!-- Modal Drawer for Game Panels -->
+      <div id="modal-panel" class="modal-panel hidden">
+        <div class="modal-header">
+          <h3 id="modal-title">Panel</h3>
+          <button id="modal-close" class="close-btn" type="button">✕</button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+
+</html>
